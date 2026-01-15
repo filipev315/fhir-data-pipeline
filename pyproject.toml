@@ -1,0 +1,101 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fhir-data-pipeline"
+version = "1.0.0"
+description = "Pipeline de dados modular para transformar dados legados em recursos FHIR R4"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [
+    {name = "Filipe Valentino", email = "contato@carbonhealthtech.com"}
+]
+keywords = [
+    "fhir",
+    "hl7",
+    "healthcare",
+    "etl",
+    "pipeline",
+    "spark",
+    "data-engineering",
+    "rnds",
+    "interoperability"
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Healthcare Industry",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Medical Science Apps.",
+    "Topic :: Database :: Database Engines/Servers",
+]
+requires-python = ">=3.9"
+dependencies = [
+    "pyspark>=3.5.0",
+    "delta-spark>=3.0.0",
+    "pyyaml>=6.0",
+    "click>=8.0.0",
+    "rich>=13.0.0",
+    "pydantic>=2.0.0",
+    "fhir.resources>=7.0.0",
+    "psycopg2-binary>=2.9.0",
+    "python-dotenv>=1.0.0",
+]
+
+[project.optional-dependencies]
+oracle = [
+    "cx_Oracle>=8.0.0",
+]
+mysql = [
+    "mysql-connector-python>=8.0.0",
+]
+sqlserver = [
+    "pyodbc>=5.0.0",
+]
+all = [
+    "cx_Oracle>=8.0.0",
+    "mysql-connector-python>=8.0.0",
+    "pyodbc>=5.0.0",
+]
+dev = [
+    "pytest>=7.0.0",
+    "pytest-cov>=4.0.0",
+    "pytest-spark>=0.6.0",
+    "black>=23.0.0",
+    "mypy>=1.0.0",
+    "ruff>=0.1.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/filipevalentino/fhir-data-pipeline"
+Documentation = "https://github.com/filipevalentino/fhir-data-pipeline#readme"
+Repository = "https://github.com/filipevalentino/fhir-data-pipeline.git"
+Issues = "https://github.com/filipevalentino/fhir-data-pipeline/issues"
+
+[project.scripts]
+fhir-pipeline = "fhir_pipeline.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.black]
+line-length = 100
+target-version = ["py39", "py310", "py311", "py312"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = [
+    "ignore::DeprecationWarning",
+]

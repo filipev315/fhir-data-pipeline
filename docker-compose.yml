@@ -1,0 +1,107 @@
+version: '3.8'
+
+services:
+  # Spark Master
+  spark-master:
+    image: bitnami/spark:3.5
+    container_name: fhir-pipeline-spark-master
+    environment:
+      - SPARK_MODE=master
+      - SPARK_MASTER_HOST=spark-master
+      - SPARK_MASTER_PORT=7077
+      - SPARK_MASTER_WEBUI_PORT=8080
+    ports:
+      - "8080:8080"
+      - "7077:7077"
+    volumes:
+      - ./data:/data
+      - ./src:/app/src
+    networks:
+      - fhir-pipeline-network
+
+  # Spark Worker
+  spark-worker:
+    image: bitnami/spark:3.5
+    container_name: fhir-pipeline-spark-worker
+    environment:
+      - SPARK_MODE=worker
+      - SPARK_MASTER_URL=spark://spark-master:7077
+      - SPARK_WORKER_MEMORY=2G
+      - SPARK_WORKER_CORES=2
+    depends_on:
+      - spark-master
+    volumes:
+      - ./data:/data
+      - ./src:/app/src
+    networks:
+      - fhir-pipeline-network
+
+  # PostgreSQL para testes
+  postgres:
+    image: postgres:15-alpine
+    container_name: fhir-pipeline-postgres
+    environment:
+      POSTGRES_USER: fhir
+      POSTGRES_PASSWORD: fhir123
+      POSTGRES_DB: hospital_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./data/synthetic:/docker-entrypoint-initdb.d
+    networks:
+      - fhir-pipeline-network
+
+  # HAPI FHIR Server para validação
+  hapi-fhir:
+    image: hapiproject/hapi:latest
+    container_name: fhir-pipeline-hapi
+    environment:
+      - hapi.fhir.default_encoding=json
+      - hapi.fhir.allow_external_references=true
+    ports:
+      - "8081:8080"
+    networks:
+      - fhir-pipeline-network
+
+  # MinIO para armazenamento de dados (Delta Lake)
+  minio:
+    image: minio/minio:latest
+    container_name: fhir-pipeline-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: minio123
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    networks:
+      - fhir-pipeline-network
+
+  # Jupyter para desenvolvimento
+  jupyter:
+    image: jupyter/pyspark-notebook:latest
+    container_name: fhir-pipeline-jupyter
+    environment:
+      - JUPYTER_ENABLE_LAB=yes
+      - SPARK_MASTER=spark://spark-master:7077
+    ports:
+      - "8888:8888"
+    volumes:
+      - ./notebooks:/home/jovyan/work
+      - ./src:/home/jovyan/src
+      - ./data:/home/jovyan/data
+    depends_on:
+      - spark-master
+    networks:
+      - fhir-pipeline-network
+
+volumes:
+  postgres_data:
+  minio_data:
+
+networks:
+  fhir-pipeline-network:
+    driver: bridge
